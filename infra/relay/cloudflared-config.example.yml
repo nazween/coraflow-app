@@ -1,0 +1,37 @@
+# CoraFlow relay tunnel: template for /etc/cloudflared-coraflow/config.yml
+#
+# This is a SEPARATE tunnel from the one that serves the other system on this server. It has its own
+# config folder, its own credentials file and its own systemd unit (coraflow-cloudflared.service).
+# Do not point it at /etc/cloudflared or /root/.cloudflared, and never merge it into the other config.
+#
+# Before use, replace the placeholder and check the port:
+#   TUNNEL-ID-PLACEHOLDER   the tunnel id printed by: cloudflared tunnel create coraflow-api (below)
+#   the port 8090           the port recorded in INSTALL-LOG.md, if it is not 8090
+# Then check it with:
+#   cloudflared --config /etc/cloudflared-coraflow/config.yml tunnel ingress validate
+#
+# Create the tunnel with an explicit credentials file, so that it is written into this folder and not
+# into the default folder of the other tunnel:
+#   cloudflared tunnel create --credentials-file /etc/cloudflared-coraflow/coraflow-api.json coraflow-api
+
+tunnel: TUNNEL-ID-PLACEHOLDER
+credentials-file: /etc/cloudflared-coraflow/coraflow-api.json
+
+# Only /app, /apps and /up are published. Everything else on this name answers 404 from cloudflared
+# itself and never reaches Reverb. Every route under /apps needs a valid HMAC signature made with the
+# app secret (Reverb answers 401 without it), so the whole prefix can be published safely.
+ingress:
+  # WebSocket for the phones: /app/<key>
+  - hostname: api.coracoraresorts.com
+    path: ^/app/.*
+    service: http://127.0.0.1:8090
+  # Signed HTTP events from the portal: /apps/<id>/events
+  - hostname: api.coracoraresorts.com
+    path: ^/apps/.*
+    service: http://127.0.0.1:8090
+  # Health check
+  - hostname: api.coracoraresorts.com
+    path: ^/up$
+    service: http://127.0.0.1:8090
+  # Everything else
+  - service: http_status:404

@@ -1,0 +1,11 @@
+# Files fastlane and the lanes write when they run (nothing here is ever committed).
+build/
+report.xml
+test_output/
+README.md
+*.ipa
+*.dSYM.zip
+*.mobileprovision
+*.p8
+*.p12
+*.cer

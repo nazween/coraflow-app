@@ -1,0 +1,695 @@
+[
+    {
+        "name": "v1.accommodation.assignable_users",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/accommodation/assignable-users"
+    },
+    {
+        "name": "v1.accommodation.assignments.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/accommodation/assignments/{id}"
+    },
+    {
+        "name": "v1.accommodation.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/accommodation/export"
+    },
+    {
+        "name": "v1.accommodation.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/accommodation"
+    },
+    {
+        "name": "v1.accommodation.leader.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}/leader"
+    },
+    {
+        "name": "v1.accommodation.leader.update",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}/leader"
+    },
+    {
+        "name": "v1.accommodation.occupants.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}/occupants"
+    },
+    {
+        "name": "v1.accommodation.photos.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/accommodation/photos/{id}"
+    },
+    {
+        "name": "v1.accommodation.photos.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}/photos"
+    },
+    {
+        "name": "v1.accommodation.rooms.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}"
+    },
+    {
+        "name": "v1.accommodation.rooms.flag",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}/flag"
+    },
+    {
+        "name": "v1.accommodation.rooms.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/accommodation/rooms"
+    },
+    {
+        "name": "v1.accommodation.rooms.update",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/accommodation/rooms/{id}"
+    },
+    {
+        "name": "v1.accommodation.rotate_leaders",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/accommodation/rotate-leaders"
+    },
+    {
+        "name": "v1.attendance.create",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/new"
+    },
+    {
+        "name": "v1.attendance.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/export"
+    },
+    {
+        "name": "v1.attendance.hr.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/hr/export"
+    },
+    {
+        "name": "v1.attendance.hr.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/hr"
+    },
+    {
+        "name": "v1.attendance.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets"
+    },
+    {
+        "name": "v1.attendance.return",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/return"
+    },
+    {
+        "name": "v1.attendance.send_back",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/send-back"
+    },
+    {
+        "name": "v1.attendance.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}"
+    },
+    {
+        "name": "v1.attendance.sign",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/sign"
+    },
+    {
+        "name": "v1.attendance.signature",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/signature"
+    },
+    {
+        "name": "v1.attendance.signature_image",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/signature/{which}"
+    },
+    {
+        "name": "v1.attendance.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets"
+    },
+    {
+        "name": "v1.attendance.submit",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/submit"
+    },
+    {
+        "name": "v1.attendance.update",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}"
+    },
+    {
+        "name": "v1.attendance.withdraw",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/attendance-sheets/{id}/withdraw"
+    },
+    {
+        "name": "v1.audit.inspection_access",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/audit/inspections/{id}/access"
+    },
+    {
+        "name": "v1.audit.inspection_pdf",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/audit/inspections/{id}/pdf"
+    },
+    {
+        "name": "v1.audit.read",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/audit/read/{action}"
+    },
+    {
+        "name": "v1.audit.upload",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/audit/upload"
+    },
+    {
+        "name": "v1.audit.write",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/audit/write/{action}"
+    },
+    {
+        "name": "v1.city_ledger.admin.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/admin/city-ledger/export"
+    },
+    {
+        "name": "v1.city_ledger.admin.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/admin/city-ledger"
+    },
+    {
+        "name": "v1.city_ledger.admin.staff",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/admin/city-ledger/staff/{staffId}"
+    },
+    {
+        "name": "v1.city_ledger.admin.update_transaction",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/admin/city-ledger/transactions/{id}"
+    },
+    {
+        "name": "v1.city_ledger.current",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/city-ledger/current"
+    },
+    {
+        "name": "v1.city_ledger.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/city-ledger"
+    },
+    {
+        "name": "v1.city_ledger.update_settings",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/city-ledger/settings"
+    },
+    {
+        "name": "v1.fsms.bootstrap",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/fsms/bootstrap"
+    },
+    {
+        "name": "v1.fsms.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/fsms/export"
+    },
+    {
+        "name": "v1.fsms.read",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/fsms/read/{action}"
+    },
+    {
+        "name": "v1.fsms.write",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/fsms/write/{action}"
+    },
+    {
+        "name": "v1.hk.admin.attendants",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/attendants"
+    },
+    {
+        "name": "v1.hk.admin.dashboard",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/dashboard"
+    },
+    {
+        "name": "v1.hk.admin.log_reminders.update",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/housekeeping/admin/log-reminders"
+    },
+    {
+        "name": "v1.hk.admin.log_status",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/log-status"
+    },
+    {
+        "name": "v1.hk.admin.minibar.clear",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/admin/minibar/{card}/clear"
+    },
+    {
+        "name": "v1.hk.admin.minibar.reports",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/minibar/reports"
+    },
+    {
+        "name": "v1.hk.admin.minibar.second",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/admin/minibar/{card}/second"
+    },
+    {
+        "name": "v1.hk.admin.reminders.gateway",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/reminders/gateway"
+    },
+    {
+        "name": "v1.hk.admin.reminders.update",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/housekeeping/admin/reminders"
+    },
+    {
+        "name": "v1.hk.admin.reports",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/reports"
+    },
+    {
+        "name": "v1.hk.admin.rooms",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/rooms"
+    },
+    {
+        "name": "v1.hk.admin.visits.reset",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/admin/visits/{id}/reset"
+    },
+    {
+        "name": "v1.hk.admin.visits.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/admin/visits/{id}"
+    },
+    {
+        "name": "v1.hk.admin.visits.update",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/housekeeping/admin/visits/{id}"
+    },
+    {
+        "name": "v1.hk.minibar.events",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/minibar/{card}/events"
+    },
+    {
+        "name": "v1.hk.minibar.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/minibar"
+    },
+    {
+        "name": "v1.hk.minibar.progress",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/housekeeping/minibar/{card}/progress"
+    },
+    {
+        "name": "v1.hk.minibar.save",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/minibar/{card}"
+    },
+    {
+        "name": "v1.hk.minibar.second",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/minibar/{card}/second"
+    },
+    {
+        "name": "v1.hk.notes.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/notes"
+    },
+    {
+        "name": "v1.hk.notes.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/notes"
+    },
+    {
+        "name": "v1.hk.rooms",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/rooms"
+    },
+    {
+        "name": "v1.hk.visits",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/housekeeping/visits"
+    },
+    {
+        "name": "v1.hk.visits.autosave",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/visits/autosave"
+    },
+    {
+        "name": "v1.hk.visits.in",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/visits/in"
+    },
+    {
+        "name": "v1.hk.visits.out",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/visits/out"
+    },
+    {
+        "name": "v1.hk.visits.save",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/housekeeping/visits/save"
+    },
+    {
+        "name": "v1.my_room.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/me/room"
+    },
+    {
+        "name": "v1.service_charge.admin.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/admin/service-charge/{id}"
+    },
+    {
+        "name": "v1.service_charge.admin.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/admin/service-charge"
+    },
+    {
+        "name": "v1.service_charge.admin.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/admin/service-charge"
+    },
+    {
+        "name": "v1.service_charge.current",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/service-charge/current"
+    },
+    {
+        "name": "v1.service_charge.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/service-charge"
+    },
+    {
+        "name": "v1.ta_mentions.batches.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/ta-mentions/batches/{id}"
+    },
+    {
+        "name": "v1.ta_mentions.batches.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions/batches"
+    },
+    {
+        "name": "v1.ta_mentions.batches.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions/batches/{id}"
+    },
+    {
+        "name": "v1.ta_mentions.batches.update",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/ta-mentions/batches/{id}"
+    },
+    {
+        "name": "v1.ta_mentions.current",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions/current"
+    },
+    {
+        "name": "v1.ta_mentions.employees",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions/employees"
+    },
+    {
+        "name": "v1.ta_mentions.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions"
+    },
+    {
+        "name": "v1.ta_mentions.mine",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/ta-mentions/mine"
+    },
+    {
+        "name": "v1.ta_mentions.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/ta-mentions"
+    },
+    {
+        "name": "v1.transport.months.close",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/transport/months/{month}/close"
+    },
+    {
+        "name": "v1.transport.months.unlock",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/transport/months/{month}/unlock"
+    },
+    {
+        "name": "v1.transport.refuels.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/transport/refuels/{id}"
+    },
+    {
+        "name": "v1.transport.refuels.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/transport/refuels"
+    },
+    {
+        "name": "v1.transport.report.export",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/transport/export"
+    },
+    {
+        "name": "v1.transport.report.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/transport/report"
+    },
+    {
+        "name": "v1.transport.settings.show",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/transport/settings"
+    },
+    {
+        "name": "v1.transport.settings.update",
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/v1/transport/settings"
+    },
+    {
+        "name": "v1.transport.trips.destroy",
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/v1/transport/trips/{id}"
+    },
+    {
+        "name": "v1.transport.trips.index",
+        "methods": [
+            "GET"
+        ],
+        "uri": "api/v1/transport/trips"
+    },
+    {
+        "name": "v1.transport.trips.store",
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/transport/trips"
+    },
+    {
+        "name": "v1.transport.trips.update",
+        "methods": [
+            "PATCH"
+        ],
+        "uri": "api/v1/transport/trips/{id}"
+    }
+]

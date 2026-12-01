@@ -1,0 +1,3 @@
+# Everything in this folder runs on Linux: keep line endings as LF in the working tree too,
+# so that files tarred up on a Windows machine do not arrive with CR characters.
+* text eol=lf

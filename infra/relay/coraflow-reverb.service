@@ -1,0 +1,52 @@
+# CoraFlow realtime relay: Laravel Reverb on loopback.
+#
+# Install as /etc/systemd/system/coraflow-reverb.service (install.sh --install-unit does this).
+# It runs as its own user, listens on 127.0.0.1 only and has no tie to any other unit. It must stay
+# independent of the other system on this server: no pm2, no shared user, no shared port.
+# If the port is not 8090, change --port here, REVERB_SERVER_PORT in the relay's .env and the
+# service lines in /etc/cloudflared-coraflow/config.yml together.
+
+[Unit]
+Description=CoraFlow realtime relay (Laravel Reverb)
+After=network.target
+# Keep trying after a crash loop instead of giving up (the rate is still one start every few seconds).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=coraflow
+Group=coraflow
+WorkingDirectory=/home/coraflow/relay
+Environment=HOME=/home/coraflow
+# memory_limit makes a leaking process stop itself cleanly before the cgroup cap below is reached.
+ExecStart=/usr/bin/php -d memory_limit=256M artisan reverb:start --host=127.0.0.1 --port=8090
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+SyslogIdentifier=coraflow-reverb
+
+# systemd's default soft limit is 1024 open files. Reverb's stream_select loop tops out near 1000
+# connections anyway, but the limit must not be the thing that stops it sooner.
+LimitNOFILE=65536
+
+# Memory cap for the whole service. The relay normally uses tens of MB.
+MemoryHigh=384M
+MemoryMax=512M
+
+# Hardening. Only the relay's own storage and bootstrap/cache folders stay writable.
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/coraflow/relay/storage /home/coraflow/relay/bootstrap/cache
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

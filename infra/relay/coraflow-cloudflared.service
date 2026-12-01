@@ -1,0 +1,43 @@
+# CoraFlow relay tunnel: a second, separate cloudflared that serves only api.coracoraresorts.com.
+#
+# Install as /etc/systemd/system/coraflow-cloudflared.service (task F-INF-03, by hand, see README.md).
+# It shares nothing with the cloudflared that already runs on this server:
+#   - own unit name (the existing one is cloudflared.service)
+#   - own config folder /etc/cloudflared-coraflow (the existing one uses /etc/cloudflared)
+#   - own credentials file, created by "cloudflared tunnel create coraflow-api --credentials-file ..."
+#   - own metrics port, 127.0.0.1:20250 (the existing tunnel holds 20241)
+# NEVER run "cloudflared service install": it rewrites the existing unit.
+# NEVER edit, reload or restart cloudflared.service.
+
+[Unit]
+Description=CoraFlow relay tunnel (cloudflared, tunnel coraflow-api)
+Wants=network-online.target
+After=network-online.target coraflow-reverb.service
+# Keep trying if the network or Cloudflare is away for a while.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+TimeoutStartSec=0
+# --config is explicit on purpose: cloudflared's default search path includes /etc/cloudflared/config.yml,
+# which belongs to the other tunnel. --metrics is explicit because the default starts at 20241, which
+# the other tunnel holds. The tunnel id and credentials file come from the config file.
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared-coraflow/config.yml tunnel --metrics 127.0.0.1:20250 run
+Restart=on-failure
+RestartSec=5s
+SyslogIdentifier=coraflow-cloudflared
+
+# Hardening. The unit only reads its own config folder, so it does not need any home folder
+# (this also keeps it away from the other tunnel's credentials).
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

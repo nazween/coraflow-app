@@ -1,0 +1,458 @@
+# CoraFlow 3.0 release lanes (iOS to TestFlight, Android placeholder).
+#
+#   bundle exec fastlane ios certs                 once: create the distribution certificate and profile
+#   bundle exec fastlane ios beta                  build, sign, upload to TestFlight (internal testing only)
+#   bundle exec fastlane ios distribute_internal   add an uploaded build to the internal group "Staffs"
+#   bundle exec fastlane android beta              switched off (see docs/runbooks/android-release.md)
+#
+# The same lanes run on a GitHub Actions Mac (.github/workflows/ios-testflight.yml) and on any Mac.
+# Steps and secrets: docs/runbooks/ios-release.md.
+#
+# WHAT THESE LANES MUST NEVER DO, and why
+# ---------------------------------------
+# This Apple team also runs the live App Store app (versions 2.0 and 1.0, both on sale) and an older build
+# pipeline that still uses the existing distribution certificates and provisioning profiles. So nothing here may
+# touch what already exists:
+#   - no "match nuke" and no revoking of certificates or profiles, however old or invalid they look
+#   - no "clean up old certificates" step (the old pipeline had one; it is not copied)
+#   - no register_devices (TestFlight needs no device list)
+#   - no deliver and no upload_to_app_store: the store listing, metadata, screenshots and review submission are
+#     never touched from here, and no build is ever submitted for review
+# If Apple refuses a new distribution certificate because the team's limit is reached, the certs lane stops with
+# a clear message. It does not free a slot: someone with authority decides what to do.
+# tests/fastfile_test.rb fails if a lane calls any of the actions above.
+
+require "fileutils"
+require "json"
+require "open3"
+require "shellwords"
+require "tmpdir"
+
+# fastlane evaluates this file with the fastlane/ folder as the working directory.
+FASTLANE_DIR = Dir.pwd
+ROOT_DIR = File.expand_path("..", FASTLANE_DIR)
+require File.join(FASTLANE_DIR, "lib", "release_checks")
+
+# --- Names. The Xcode names come from the Expo config name ("CoraFlow"), so they are derived from one constant.
+APP_NAME = "CoraFlow"
+IOS_DIR = File.join(ROOT_DIR, "ios")
+IOS_WORKSPACE = File.join(IOS_DIR, "#{APP_NAME}.xcworkspace")
+IOS_PROJECT = File.join(IOS_DIR, "#{APP_NAME}.xcodeproj")
+IOS_SCHEME = APP_NAME
+IOS_BUILD_DIR = File.join(FASTLANE_DIR, "build")
+ANDROID_DIR = File.join(ROOT_DIR, "android")
+
+APP_IDENTIFIER = CoraFlowRelease::APP_IDENTIFIER
+TEAM_ID = CoraFlowRelease::TEAM_ID
+ANDROID_PACKAGE = "com.coracoramaldives.coraflow"
+
+MATCH_GIT_URL = "git@github.com:itcora-cell/coraflow-certs.git"
+MATCH_PROFILE_NAME_VAR = "sigh_#{APP_IDENTIFIER}_appstore_profile-name"
+INTERNAL_TESTFLIGHT_GROUP = "Staffs"
+POD_INSTALL_ATTEMPTS = 3
+POD_RETRY_WAIT_SECONDS = 30
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Create the App Store distribution certificate and profile (run once) and store them, encrypted, in the match repo"
+  lane :certs do
+    setup_ci
+    # setup_ci switches match to read-only. This is the one lane that may create the certificate and profile.
+    ENV["MATCH_READONLY"] = "false"
+    api_key = asc_api_key
+    ensure_team!
+
+    begin
+      match(
+        type: "appstore",
+        storage_mode: "git",
+        git_url: MATCH_GIT_URL,
+        app_identifier: APP_IDENTIFIER,
+        team_id: TEAM_ID,
+        api_key: api_key,
+        readonly: false,
+        git_full_name: "CoraFlow CI",
+        git_user_email: "coraflow-ci@example.invalid"
+      )
+    rescue StandardError => e
+      raise unless CoraFlowRelease.certificate_limit_message?(e.message)
+
+      # Apple's own text is kept at the end: the patterns that recognise the limit are broad, so the owner judges
+      # the real cause from it.
+      UI.user_error!(
+        "Apple would not create a new distribution certificate, most likely because the team has reached its " \
+        "certificate limit. This lane revoked nothing and deleted nothing. Stop here and ask the owner which " \
+        "existing certificate may be retired. The lanes will not free a slot by themselves. Apple said: #{e.message}"
+      )
+    end
+
+    UI.success("The certificate and profile for #{APP_IDENTIFIER} are stored in the match repo. Run `ios beta` next.")
+  end
+
+  desc "Build the app, sign it with the stored certificate and upload it to TestFlight (internal testing only)"
+  lane :beta do
+    setup_ci
+    api_key = asc_api_key
+    ensure_team!
+    build_number = ios_build_number!
+    # app.config.ts reads IOS_BUILD_NUMBER, so the number reaches Info.plist through expo prebuild.
+    ENV["IOS_BUILD_NUMBER"] = build_number.to_s
+    require_firebase_file!("GOOGLE_SERVICES_PLIST", "GoogleService-Info.plist", "iOS")
+    announce_probe_build
+
+    UI.message("Building #{APP_NAME} #{APP_IDENTIFIER}, build number #{build_number}")
+    prebuild_ios!
+    pod_install!
+
+    match(
+      type: "appstore",
+      storage_mode: "git",
+      git_url: MATCH_GIT_URL,
+      app_identifier: APP_IDENTIFIER,
+      team_id: TEAM_ID,
+      api_key: api_key,
+      readonly: true
+    )
+    # match is done with the encryption password; the build steps after this point do not get to see it.
+    ENV.delete("MATCH_PASSWORD")
+    profile_name = match_profile_name!
+
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: IOS_PROJECT,
+      team_id: TEAM_ID,
+      targets: [IOS_SCHEME],
+      build_configurations: ["Release"],
+      bundle_identifier: APP_IDENTIFIER,
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile_name
+    )
+
+    build_app(
+      workspace: IOS_WORKSPACE,
+      scheme: IOS_SCHEME,
+      configuration: "Release",
+      export_method: "app-store",
+      destination: "generic/platform=iOS",
+      output_directory: IOS_BUILD_DIR,
+      output_name: "#{APP_NAME}.ipa",
+      export_options: {
+        signingStyle: "manual",
+        teamID: TEAM_ID,
+        provisioningProfiles: { APP_IDENTIFIER => profile_name },
+        manageAppVersionAndBuildNumber: false,
+        uploadSymbols: true
+      }
+    )
+    ipa_path = lane_context[:IPA_OUTPUT_PATH]
+    verify_ipa!(ipa_path, build_number)
+
+    # Internal testing only: no build is distributed to external testers and none is submitted for beta review.
+    # Processing is not awaited, so adding the build to the internal group is left to App Store Connect, or to the
+    # `distribute_internal` lane if the group does not receive builds on its own.
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: APP_IDENTIFIER,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true,
+      skip_submission: true,
+      distribute_external: false,
+      notify_external_testers: false,
+      submit_beta_review: false
+    )
+    UI.success("Build #{build_number} was uploaded to TestFlight. It shows up there after Apple has processed it.")
+  end
+
+  desc "Add an uploaded build (IOS_BUILD_NUMBER) to the internal TestFlight group \"Staffs\" and nothing else"
+  lane :distribute_internal do
+    api_key = asc_api_key
+    build_number = ios_build_number!
+    group = internal_group!(INTERNAL_TESTFLIGHT_GROUP)
+
+    if group.has_access_to_all_builds
+      UI.success(
+        "The group \"#{INTERNAL_TESTFLIGHT_GROUP}\" already receives every uploaded build, so there is nothing to add."
+      )
+      next
+    end
+
+    # Waits for Apple to finish processing the build, then adds it to the named internal group. It never names an
+    # external group and never submits the build for beta or App Store review (submit_beta_review is on by default
+    # in pilot, so it is switched off here).
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: APP_IDENTIFIER,
+      distribute_only: true,
+      build_number: build_number.to_s,
+      groups: [INTERNAL_TESTFLIGHT_GROUP],
+      distribute_external: false,
+      notify_external_testers: false,
+      submit_beta_review: false,
+      wait_processing_interval: 30,
+      wait_processing_timeout_duration: 1800
+    )
+    UI.success("Build #{build_number} is available to the group \"#{INTERNAL_TESTFLIGHT_GROUP}\".")
+  end
+end
+
+platform :android do
+  desc "Build the release bundle and upload it to the internal Play track (switched off until ANDROID_RELEASE_ENABLED=1)"
+  lane :beta do
+    UI.user_error!("Android release is not enabled yet") unless ENV["ANDROID_RELEASE_ENABLED"] == "1"
+
+    version_code = android_version_code!
+    ENV["ANDROID_VERSION_CODE"] = version_code.to_s
+    keystore = required_env("ANDROID_KEYSTORE_PATH")
+    UI.user_error!("ANDROID_KEYSTORE_PATH does not point to a file.") unless File.file?(keystore)
+    play_key = required_env("PLAY_SERVICE_ACCOUNT_JSON")
+    require_firebase_file!("GOOGLE_SERVICES_JSON", "google-services.json", "Android")
+
+    # Gradle reads ORG_GRADLE_PROJECT_<name> variables as project properties. Handing the signing values over this way
+    # keeps the passwords out of the command line and out of the summary table that fastlane prints.
+    {
+      "android.injected.signing.store.file" => keystore,
+      "android.injected.signing.store.password" => required_env("ANDROID_KEYSTORE_PASSWORD"),
+      "android.injected.signing.key.alias" => required_env("ANDROID_KEY_ALIAS"),
+      "android.injected.signing.key.password" => required_env("ANDROID_KEY_PASSWORD")
+    }.each { |name, value| ENV["ORG_GRADLE_PROJECT_#{name}"] = value }
+
+    run_command!("npx", "expo", "prebuild", "--platform", "android", "--clean", "--no-install")
+    gradle(task: "bundleRelease", project_dir: ANDROID_DIR, print_command: false)
+
+    # Release notes, images and the store listing are never touched from here.
+    upload_to_play_store(
+      package_name: ANDROID_PACKAGE,
+      track: "internal",
+      aab: lane_context[:GRADLE_AAB_OUTPUT_PATH],
+      json_key_data: play_key,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+# ----------------------------------------------------------------------------------------------------------------
+# Helpers. Anything that needs the shell or macOS tools is kept here, so the lanes above read as a list of steps.
+# ----------------------------------------------------------------------------------------------------------------
+
+def required_env(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("#{name} is not set. See docs/runbooks/ios-release.md (or android-release.md) for where it comes from.") if value.empty?
+  value
+end
+
+# The App Store Connect API key, built from the environment. The key text is never printed.
+def asc_api_key
+  required_env("APP_STORE_CONNECT_KEY_ID")
+  required_env("APP_STORE_CONNECT_ISSUER_ID")
+  key_content = begin
+    CoraFlowRelease.normalize_api_key(ENV["APP_STORE_CONNECT_KEY_P8"])
+  rescue CoraFlowRelease::Error => e
+    UI.user_error!(e.message)
+  end
+
+  api_key = app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_KEY_ID"].strip,
+    issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"].strip,
+    key_content: key_content,
+    is_key_content_base64: false,
+    in_house: false
+  )
+  # The key text now lives in memory only. Take it out of the environment so that the programs started later (Expo
+  # config plugins, pod, xcodebuild and the scripts they run) cannot read it.
+  ENV.delete("APP_STORE_CONNECT_KEY_P8")
+  api_key
+end
+
+# APPLE_TEAM_ID (a repository secret in CI) is optional here. When it is set it must be this app's team.
+def ensure_team!
+  from_env = ENV["APPLE_TEAM_ID"].to_s.strip
+  return if from_env.empty? || from_env == TEAM_ID
+
+  UI.user_error!("APPLE_TEAM_ID is set to a different team than #{TEAM_ID}. These lanes only work for the CoraFlow team.")
+end
+
+def ios_build_number!
+  CoraFlowRelease.parse_build_number(ENV["IOS_BUILD_NUMBER"])
+rescue CoraFlowRelease::Error => e
+  UI.user_error!(e.message)
+end
+
+def android_version_code!
+  CoraFlowRelease.parse_version_code(ENV["ANDROID_VERSION_CODE"])
+rescue CoraFlowRelease::Error => e
+  UI.user_error!(e.message)
+end
+
+# Without the Firebase file the Expo config leaves the Firebase plugins out and the app would have no push token.
+# The config looks at the path in the environment variable first, then at the file name in the project root.
+def require_firebase_file!(variable, file_name, platform_label)
+  from_env = ENV[variable].to_s.strip
+  path = from_env.empty? ? File.join(ROOT_DIR, file_name) : File.expand_path(from_env, ROOT_DIR)
+  return if File.file?(path)
+
+  UI.user_error!(
+    "The Firebase #{platform_label} file was not found. Set #{variable} to the path of #{file_name} " \
+    "(CI writes it from a repository secret). A build without it has no push."
+  )
+end
+
+def announce_probe_build
+  if ENV["EXPO_PUBLIC_HANDOFF_PROBE"] == "1"
+    UI.important("EXPO_PUBLIC_HANDOFF_PROBE=1: this build contains the hand-off probe screen. Use it for the one probe build only.")
+  end
+end
+
+# Runs a command in the project root with the log going straight to the console. Stops the lane if it fails.
+def run_command!(*command, env: {}, chdir: ROOT_DIR)
+  UI.command(command.join(" "))
+  UI.user_error!("The command failed: #{command.join(' ')}") unless system({ "CI" => "1", "EXPO_NO_TELEMETRY" => "1" }.merge(env), *command, chdir: chdir)
+end
+
+# Same, but the output is returned instead of shown (for reading plists and signatures).
+def capture_command(*command, stdin: nil)
+  output, error, status = Open3.capture3(*command, stdin_data: stdin.to_s)
+  [output, error, status.success?]
+end
+
+def prebuild_ios!
+  run_command!("npx", "expo", "prebuild", "--platform", "ios", "--clean", "--no-install")
+end
+
+# pod install with retries. A run that "succeeds" by quietly building React Native from source (the prebuilt download
+# failed) counts as a failure when the project expects the prebuilt files: that app crashes at launch.
+def pod_install!
+  properties = podfile_properties
+  allow_source = ENV["ALLOW_RN_SOURCE_BUILD"] == "1"
+
+  POD_INSTALL_ATTEMPTS.times do |index|
+    attempt = index + 1
+    UI.command("bundle exec pod install (attempt #{attempt} of #{POD_INSTALL_ATTEMPTS})")
+    ok, log = pod_install_once
+    fell_back = CoraFlowRelease.source_fallback_is_failure?(log, podfile_properties: properties, allow: allow_source)
+    return if ok && !fell_back
+
+    UI.important(fell_back ? "The prebuilt React Native files could not be downloaded (attempt #{attempt})." : "pod install failed (attempt #{attempt}).")
+    next if attempt == POD_INSTALL_ATTEMPTS
+
+    clear_pod_caches!
+    sleep(POD_RETRY_WAIT_SECONDS)
+  end
+
+  UI.user_error!(
+    "pod install did not give a usable result after #{POD_INSTALL_ATTEMPTS} attempts. If the log says it fell " \
+    "back to building React Native from source and that is intended, set ALLOW_RN_SOURCE_BUILD=1 (or " \
+    "buildReactNativeFromSource in app.config.ts)."
+  )
+end
+
+# One pod install run. Returns [succeeded, the whole log]; the log is also shown as it comes.
+def pod_install_once
+  log = +""
+  ok = false
+  Open3.popen2e({ "LANG" => "en_US.UTF-8" }, "bundle", "exec", "pod", "install", chdir: IOS_DIR) do |_stdin, output, waiter|
+    output.each_line do |line|
+      log << line
+      # Not `puts`: inside a Fastfile that is fastlane's puts action, which adds a second line break.
+      $stdout.print(line)
+    end
+    ok = waiter.value.success?
+  end
+  [ok, log]
+end
+
+# Expo writes the settings it passes to the Podfile (for example ios.buildReactNativeFromSource) into this file.
+def podfile_properties
+  file = File.join(IOS_DIR, "Podfile.properties.json")
+  File.file?(file) ? JSON.parse(File.read(file)) : {}
+end
+
+def clear_pod_caches!
+  FileUtils.rm_rf(File.join(IOS_DIR, "Pods"))
+  FileUtils.rm_rf(File.expand_path("~/Library/Caches/ReactNative"))
+end
+
+# The App Store profile that match installed, by name (update_code_signing_settings and the export need the name).
+def match_profile_name!
+  mapping = lane_context[:MATCH_PROVISIONING_PROFILE_MAPPING] || {}
+  name = ENV[MATCH_PROFILE_NAME_VAR].to_s
+  name = mapping[APP_IDENTIFIER].to_s if name.empty?
+  if name.empty?
+    UI.user_error!(
+      "match did not report an App Store profile for #{APP_IDENTIFIER}. Run the `ios certs` lane first " \
+      "(once), then try again."
+    )
+  end
+  name
+end
+
+# Unpacks the IPA and checks the facts a TestFlight build must have. Fails before anything is uploaded.
+def verify_ipa!(ipa_path, build_number)
+  UI.user_error!("gym did not return an IPA file.") if ipa_path.to_s.empty? || !File.file?(ipa_path)
+
+  Dir.mktmpdir("coraflow-ipa") do |dir|
+    _out, error, ok = capture_command("unzip", "-q", ipa_path, "-d", dir)
+    UI.user_error!("Could not unpack the IPA: #{error}") unless ok
+    app = Dir.glob(File.join(dir, "Payload", "*.app")).first
+    UI.user_error!("The IPA has no app inside Payload.") unless app
+
+    info = read_plist(File.join(app, "Info.plist"))
+    entitlements = signed_entitlements(app)
+    problems = CoraFlowRelease.ipa_problems(info: info, entitlements: entitlements, build_number: build_number)
+
+    embedded = Dir.glob(File.join(app, "Frameworks", "*.framework")).map { |path| File.basename(path) }
+    binaries = [File.join(app, info["CFBundleExecutable"].to_s)] + Dir.glob(File.join(app, "Frameworks", "*.framework", "*"))
+    linked = binaries.select { |path| File.file?(path) }.flat_map do |path|
+      output, _error, _ok = capture_command("otool", "-L", path)
+      CoraFlowRelease.linked_frameworks(output)
+    end
+    CoraFlowRelease.missing_frameworks(linked.uniq, embedded).each do |name|
+      problems << "The app links #{name} but it is not embedded in the IPA: it would crash at launch."
+    end
+
+    unless problems.empty?
+      UI.user_error!("The IPA failed its checks and was not uploaded:\n - #{problems.join("\n - ")}")
+    end
+
+    UI.success(
+      "IPA checks passed: #{info['CFBundleIdentifier']} #{info['CFBundleShortVersionString']} (#{info['CFBundleVersion']}), " \
+      "aps-environment #{entitlements['aps-environment']}, #{Array(entitlements['com.apple.developer.associated-domains']).length} associated domains."
+    )
+  end
+end
+
+def read_plist(path)
+  output, error, ok = capture_command("plutil", "-convert", "json", "-o", "-", path)
+  UI.user_error!("Could not read #{File.basename(path)}: #{error}") unless ok
+  JSON.parse(output)
+end
+
+# The entitlements the app is actually signed with (not the ones in the project file).
+def signed_entitlements(app)
+  xml, _error, _ok = capture_command("codesign", "-d", "--entitlements", ":-", app)
+  xml, _error, _ok = capture_command("codesign", "-d", "--entitlements", "-", "--xml", app) if xml.strip.empty?
+  return {} if xml.strip.empty?
+
+  output, error, ok = capture_command("plutil", "-convert", "json", "-o", "-", "-", stdin: xml)
+  UI.user_error!("Could not read the signed entitlements: #{error}") unless ok
+  JSON.parse(output)
+end
+
+# The internal group must exist and really be an internal one. Looked up before anything is distributed, because
+# pilot adds nothing, and still reports success, when the group name matches nothing.
+def internal_group!(name)
+  require "spaceship"
+  app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+  UI.user_error!("App Store Connect has no app with the bundle id #{APP_IDENTIFIER}.") unless app
+
+  group = app.get_beta_groups.find { |candidate| candidate.name == name }
+  UI.user_error!("The TestFlight group \"#{name}\" does not exist for this app.") unless group
+  unless group.is_internal_group
+    UI.user_error!("The TestFlight group \"#{name}\" is not an internal group. This lane only ever adds builds to internal groups.")
+  end
+  group
+end

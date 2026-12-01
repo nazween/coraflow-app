@@ -1,0 +1,236 @@
+# iOS to TestFlight. A thin wrapper: all the work is done by the fastlane lanes in fastlane/Fastfile, which also run
+# on any Mac with `bundle exec fastlane ios beta`. Steps, secrets and the rules: docs/runbooks/ios-release.md.
+#
+#   lane beta                build, sign and upload to TestFlight (internal testing only). This is also what a tag
+#                            push does (tags named ios-v*).
+#   lane certs               run once: create the distribution certificate and profile and store them in the match repo
+#   lane distribute_internal add an uploaded build (give its number) to the internal group "Staffs"
+#
+# Only from main: a manual run must start from main, and a tag must point at a commit that is on main.
+# The build number is 200 + the run number unless one is given (the App Store already holds builds up to 147).
+# Secrets (names only; they are all set on this repository): APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID,
+# APP_STORE_CONNECT_KEY_P8, APPLE_TEAM_ID, GOOGLE_SERVICE_INFO_PLIST_B64, MATCH_PASSWORD, MATCH_GIT_PRIVATE_KEY.
+# Each secret goes only to the one step that needs it, and nothing here prints a secret, writes signing material to
+# the log or uploads it as an artifact. No lane revokes or deletes certificates or profiles, registers devices or
+# touches the store listing (see the header of fastlane/Fastfile).
+
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: Lane to run (beta = build and upload; certs = once only; distribute_internal = add a build to the group Staffs)
+        type: choice
+        options:
+          - beta
+          - certs
+          - distribute_internal
+        default: beta
+      build_number:
+        description: Build number, 200 or higher (blank = 200 + run number; required for distribute_internal)
+        type: string
+        required: false
+      handoff_probe:
+        description: Include the hand-off probe screen (for the one probe build only; beta lane)
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "ios-v*"
+
+permissions:
+  contents: read
+
+# One release run at a time: two uploads at once could race on the build number and on the match repo.
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+  FASTLANE_SKIP_UPDATE_CHECK: "1"
+  FASTLANE_HIDE_CHANGELOG: "1"
+  FASTLANE_OPT_OUT_USAGE: "1"
+  FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+  FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "10"
+
+jobs:
+  # Cheap checks on a Linux runner, so that a wrong branch or a bad number never costs macOS minutes.
+  guard:
+    name: Check branch and inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lane: ${{ steps.plan.outputs.lane }}
+      build_number: ${{ steps.plan.outputs.build_number }}
+      handoff_probe: ${{ steps.plan.outputs.handoff_probe }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Only from main
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$REF" = "refs/heads/main" ] || { echo "::error::Run this workflow from main (it was started from $REF)."; exit 1; }
+          else
+            git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::The tag does not point at a commit on main."; exit 1; }
+          fi
+
+      - name: Work out the lane and the build number
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_LANE: ${{ inputs.lane }}
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+          INPUT_PROBE: ${{ inputs.handoff_probe }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          LANE="beta"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then LANE="${INPUT_LANE:-beta}"; fi
+          case "$LANE" in
+            beta|certs|distribute_internal) ;;
+            *) echo "::error::Unknown lane: $LANE"; exit 1 ;;
+          esac
+
+          BUILD_NUMBER="${INPUT_BUILD_NUMBER:-}"
+          if [ -z "$BUILD_NUMBER" ]; then
+            if [ "$LANE" = "distribute_internal" ]; then
+              echo "::error::distribute_internal needs the build number of the build to add (the number the beta run used)."
+              exit 1
+            fi
+            BUILD_NUMBER=$((200 + RUN_NUMBER))
+          fi
+          if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || [ "$BUILD_NUMBER" -lt 200 ]; then
+            echo "::error::The build number must be a whole number of 200 or more (got: $BUILD_NUMBER)."
+            exit 1
+          fi
+
+          PROBE="false"
+          if [ "$LANE" = "beta" ] && [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "${INPUT_PROBE:-false}" = "true" ]; then PROBE="true"; fi
+
+          echo "lane=$LANE" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "handoff_probe=$PROBE" >> "$GITHUB_OUTPUT"
+          echo "Lane $LANE, build number $BUILD_NUMBER, hand-off probe $PROBE"
+
+  ios:
+    name: ios ${{ needs.guard.outputs.lane }} (build ${{ needs.guard.outputs.build_number }})
+    needs: guard
+    runs-on: macos-26 # Xcode 26 and the iOS 26 SDK, which App Store Connect requires for uploads
+    timeout-minutes: 90
+    env:
+      LANE: ${{ needs.guard.outputs.lane }}
+      IOS_BUILD_NUMBER: ${{ needs.guard.outputs.build_number }}
+      CI: "true"
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The Node steps and the checks are only needed when an app is built.
+      - name: Check the Xcode version
+        if: env.LANE == 'beta'
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          MAJOR="$(xcodebuild -version | awk 'NR==1 {split($2, v, "."); print v[1]}')"
+          [ "$MAJOR" -ge 26 ] || { echo "::error::Xcode 26 or newer is needed, this runner has $MAJOR."; exit 1; }
+
+      - uses: actions/setup-node@v4
+        if: env.LANE == 'beta'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the JavaScript packages
+        if: env.LANE == 'beta'
+        run: npm ci
+
+      - name: Typecheck and test
+        if: env.LANE == 'beta'
+        run: npm run typecheck && npm test
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      # Seconds long, no secrets and no Apple account: the lanes are run against a stand-in for fastlane, so a change
+      # that breaks a safety rule (the build-number guard, a forbidden action, the IPA checks) stops here.
+      - name: Check the release rules
+        run: |
+          ruby fastlane/tests/release_checks_test.rb
+          ruby fastlane/tests/fastfile_test.rb
+
+      # The Firebase iOS file is a secret, so it is written outside the repository and never committed.
+      # The Expo config reads it from GOOGLE_SERVICES_PLIST.
+      - name: Write the Firebase file
+        if: env.LANE == 'beta'
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$GOOGLE_SERVICE_INFO_PLIST_B64" || { echo "::error::The GOOGLE_SERVICE_INFO_PLIST_B64 secret is empty."; exit 1; }
+          PLIST="$RUNNER_TEMP/GoogleService-Info.plist"
+          (umask 077 && printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > "$PLIST")
+          plutil -lint "$PLIST" > /dev/null
+          echo "GOOGLE_SERVICES_PLIST=$PLIST" >> "$GITHUB_ENV"
+
+      - name: Switch on the hand-off probe screen
+        if: env.LANE == 'beta' && needs.guard.outputs.handoff_probe == 'true'
+        run: echo "EXPO_PUBLIC_HANDOFF_PROBE=1" >> "$GITHUB_ENV"
+
+      # match reads and writes the certificate repository over SSH with a deploy key held by an ssh-agent.
+      # The key is given to this step only; the fastlane step below never sees it.
+      - name: Start ssh-agent for the certificate repository
+        if: env.LANE != 'distribute_internal'
+        env:
+          MATCH_GIT_PRIVATE_KEY: ${{ secrets.MATCH_GIT_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$MATCH_GIT_PRIVATE_KEY" || { echo "::error::The MATCH_GIT_PRIVATE_KEY secret is empty."; exit 1; }
+          mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$HOME/.ssh/known_hosts"
+          test -s "$HOME/.ssh/known_hosts" || { echo "::error::Could not get GitHub's SSH host keys."; exit 1; }
+          eval "$(ssh-agent -s)" > /dev/null
+          printf '%s\n' "$MATCH_GIT_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+          echo "SSH_AGENT_PID=$SSH_AGENT_PID" >> "$GITHUB_ENV"
+
+      - name: Run fastlane ios ${{ env.LANE }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # distribute_internal never runs match, so it does not get the match password.
+          MATCH_PASSWORD: ${{ needs.guard.outputs.lane != 'distribute_internal' && secrets.MATCH_PASSWORD || '' }}
+        run: bundle exec fastlane ios "$LANE"
+
+      # The raw xcodebuild log helps when a build fails. It holds no signing material.
+      - name: Keep the build log after a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gym-log-${{ github.run_number }}
+          path: ~/Library/Logs/gym/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop ssh-agent and remove the Firebase file
+        if: always()
+        run: |
+          if [ -n "${SSH_AGENT_PID:-}" ]; then ssh-agent -k > /dev/null 2>&1 || true; fi
+          rm -f "$RUNNER_TEMP/GoogleService-Info.plist"

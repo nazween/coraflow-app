@@ -1,0 +1,275 @@
+{
+  "profile": "employee",
+  "profile_options": [],
+  "previewing": false,
+  "as_of": "2026-11-22T09:41:00+05:00",
+  "greeting": {
+    "first_name": "Testo",
+    "date": "2026-11-22",
+    "line": "Test Kitchen",
+    "line_icon": "clock"
+  },
+  "can_approve": false,
+  "needs_you": [],
+  "cards": {
+    "title": "Your day",
+    "items": [
+      {
+        "id": "city_ledger",
+        "label": "City ledger",
+        "kind": "money",
+        "value": 23.75,
+        "display": "$23.75",
+        "caption": "this period",
+        "icon": "book",
+        "module": "city_ledger",
+        "route": "/m/city_ledger",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "service_charge",
+        "label": "Service charge",
+        "kind": "money",
+        "value": 412.5,
+        "display": "$412.50",
+        "caption": "October",
+        "icon": "coins",
+        "module": "service_charge",
+        "route": "/m/service_charge",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "kind": "count",
+        "value": 0,
+        "display": "0",
+        "caption": "nothing open",
+        "icon": "tasks",
+        "module": "task",
+        "route": "/m/task",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "league",
+        "label": "League",
+        "kind": "text",
+        "value": "Semifinal",
+        "display": "Semifinal",
+        "caption": "National League",
+        "icon": "trophy",
+        "module": "league",
+        "route": "/m/league",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "my_room",
+        "label": "My room",
+        "kind": "text",
+        "value": "B-214",
+        "display": "B-214",
+        "caption": "Block B",
+        "icon": "bed",
+        "module": "my_room",
+        "route": "/m/my_room",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "kind": "rank",
+        "value": 3,
+        "display": "#3",
+        "caption": "of 142 · TripAdvisor",
+        "icon": "starbubble",
+        "module": "ta_mentions",
+        "route": "/m/ta_mentions",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      }
+    ]
+  },
+  "proposed": {
+    "title": "Proposed — not on the web today",
+    "items": []
+  },
+  "shortcuts": [],
+  "quick_actions": {
+    "order": [
+      "wifi",
+      "my_room",
+      "service_charge",
+      "freedom_menu",
+      "city_ledger",
+      "create_exit_pass",
+      "my_exit_passes",
+      "pending_approval",
+      "buggy",
+      "tasks"
+    ],
+    "editable": true,
+    "items": [
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "icon": "tasks",
+        "module": "task",
+        "route": "/m/task",
+        "badge": {
+          "kind": "count",
+          "display": "5"
+        }
+      },
+      {
+        "id": "service_charge",
+        "label": "Service Charge",
+        "icon": "coins",
+        "module": "service_charge",
+        "route": "/m/service_charge",
+        "badge": {
+          "kind": "money",
+          "display": "$412.50"
+        }
+      },
+      {
+        "id": "wifi",
+        "label": "WiFi code",
+        "icon": "wifi",
+        "module": "wifi",
+        "route": "/m/wifi",
+        "badge": null
+      },
+      {
+        "id": "my_room",
+        "label": "My Room",
+        "icon": "bed",
+        "module": "my_room",
+        "route": "/m/my_room",
+        "badge": null
+      },
+      {
+        "id": "freedom_menu",
+        "label": "Freedom Menu",
+        "icon": "menu",
+        "module": "freedom_menu",
+        "route": "/m/freedom_menu",
+        "badge": null
+      },
+      {
+        "id": "city_ledger",
+        "label": "City Ledger",
+        "icon": "book",
+        "module": "city_ledger",
+        "route": "/m/city_ledger",
+        "badge": {
+          "kind": "money",
+          "display": "$51.20"
+        }
+      },
+      {
+        "id": "create_exit_pass",
+        "label": "Create Exit Pass",
+        "icon": "exit",
+        "module": "exit_pass",
+        "route": "/m/exit_pass/new",
+        "badge": null
+      },
+      {
+        "id": "my_exit_passes",
+        "label": "Exit Passes",
+        "icon": "clip",
+        "module": "exit_pass",
+        "route": "/m/exit_pass",
+        "badge": null
+      },
+      {
+        "id": "pending_approval",
+        "label": "Pending Approval",
+        "icon": "clock",
+        "module": "exit_pass",
+        "route": "/m/exit_pass/pending",
+        "badge": {
+          "kind": "count",
+          "display": "14"
+        }
+      },
+      {
+        "id": "buggy",
+        "label": "Buggy",
+        "icon": "buggy",
+        "module": "buggy",
+        "route": "/m/buggy",
+        "badge": null
+      }
+    ]
+  },
+  "room_captain": {
+    "room_number": "B-214",
+    "block": "B",
+    "week": {
+      "from": "2026-11-16",
+      "to": "2026-11-22"
+    },
+    "mates": [
+      {
+        "name": "Test Captain",
+        "is_you": false,
+        "is_captain": true
+      },
+      {
+        "name": "Testo Employee",
+        "is_you": true,
+        "is_captain": false
+      },
+      {
+        "name": "Test Mate",
+        "is_you": false,
+        "is_captain": false
+      }
+    ],
+    "module": "my_room",
+    "route": "/m/my_room"
+  },
+  "highlights": {
+    "post": {
+      "key": "post_7",
+      "post_id": 7,
+      "author": {
+        "id": 9101,
+        "staff_id": "TEST0101",
+        "name": "Test Author",
+        "avatar_url": null,
+        "department": "Test Spa"
+      },
+      "text": "Sunrise yoga on the jetty is back. Mats provided.",
+      "image_url": null,
+      "published_at": "2026-11-22T07:40:00+05:00",
+      "route": "/m/feed/post/7"
+    },
+    "review": {
+      "key": "ta_55",
+      "source": "tripadvisor",
+      "rating": 5,
+      "author": "A Test Traveler",
+      "text": "Lovely staff and a calm lagoon.",
+      "published_at": "2026-11-20T10:00:00+05:00"
+    }
+  }
+}

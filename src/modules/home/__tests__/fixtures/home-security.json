@@ -1,0 +1,245 @@
+{
+  "profile": "security",
+  "profile_options": [],
+  "previewing": false,
+  "as_of": "2026-11-22T09:41:00+05:00",
+  "greeting": {
+    "first_name": "Testg",
+    "date": "2026-11-22",
+    "line": "Security",
+    "line_icon": "clock"
+  },
+  "can_approve": true,
+  "needs_you": [
+    {
+      "key": "exit_pass.departures_today",
+      "title": "9 departures to check today",
+      "subtitle": "Next: seaplane 14:00, 3 staff",
+      "count": 9,
+      "icon": "plane",
+      "module": "exit_pass",
+      "route": "/m/exit_pass/departures"
+    }
+  ],
+  "cards": {
+    "title": "Your day",
+    "items": [
+      {
+        "id": "city_ledger",
+        "label": "City ledger",
+        "kind": "money",
+        "value": 12,
+        "display": "$12.00",
+        "caption": "this period",
+        "icon": "book",
+        "module": "city_ledger",
+        "route": "/m/city_ledger",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "service_charge",
+        "label": "Service charge",
+        "kind": "money",
+        "value": 412.5,
+        "display": "$412.50",
+        "caption": "October",
+        "icon": "coins",
+        "module": "service_charge",
+        "route": "/m/service_charge",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "kind": "rank",
+        "value": 3,
+        "display": "#3",
+        "caption": "of 142 · TripAdvisor",
+        "icon": "starbubble",
+        "module": "ta_mentions",
+        "route": "/m/ta_mentions",
+        "proposed": false,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      }
+    ]
+  },
+  "proposed": {
+    "title": "Proposed — not on the web today",
+    "items": [
+      {
+        "id": "departures",
+        "label": "Departures",
+        "kind": "count",
+        "value": 9,
+        "display": "9",
+        "caption": "leaving today",
+        "icon": "plane",
+        "module": "exit_pass",
+        "route": "/m/exit_pass/departures",
+        "proposed": true,
+        "state": "ok",
+        "progress": null,
+        "tone": "default"
+      }
+    ]
+  },
+  "shortcuts": [
+    {
+      "id": "security_check",
+      "label": "Security check",
+      "icon": "shield",
+      "module": "exit_pass",
+      "route": "/m/exit_pass/security-check"
+    },
+    {
+      "id": "todays_departures",
+      "label": "Today's departures",
+      "icon": "plane",
+      "module": "exit_pass",
+      "route": "/m/exit_pass/departures"
+    }
+  ],
+  "quick_actions": {
+    "order": [
+      "wifi",
+      "my_room",
+      "service_charge",
+      "freedom_menu",
+      "city_ledger",
+      "create_exit_pass",
+      "my_exit_passes",
+      "pending_approval",
+      "buggy",
+      "tasks"
+    ],
+    "editable": true,
+    "items": [
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "icon": "tasks",
+        "module": "task",
+        "route": "/m/task",
+        "badge": {
+          "kind": "count",
+          "display": "5"
+        }
+      },
+      {
+        "id": "service_charge",
+        "label": "Service Charge",
+        "icon": "coins",
+        "module": "service_charge",
+        "route": "/m/service_charge",
+        "badge": {
+          "kind": "money",
+          "display": "$412.50"
+        }
+      },
+      {
+        "id": "wifi",
+        "label": "WiFi code",
+        "icon": "wifi",
+        "module": "wifi",
+        "route": "/m/wifi",
+        "badge": null
+      },
+      {
+        "id": "my_room",
+        "label": "My Room",
+        "icon": "bed",
+        "module": "my_room",
+        "route": "/m/my_room",
+        "badge": null
+      },
+      {
+        "id": "freedom_menu",
+        "label": "Freedom Menu",
+        "icon": "menu",
+        "module": "freedom_menu",
+        "route": "/m/freedom_menu",
+        "badge": null
+      },
+      {
+        "id": "city_ledger",
+        "label": "City Ledger",
+        "icon": "book",
+        "module": "city_ledger",
+        "route": "/m/city_ledger",
+        "badge": {
+          "kind": "money",
+          "display": "$51.20"
+        }
+      },
+      {
+        "id": "create_exit_pass",
+        "label": "Create Exit Pass",
+        "icon": "exit",
+        "module": "exit_pass",
+        "route": "/m/exit_pass/new",
+        "badge": null
+      },
+      {
+        "id": "my_exit_passes",
+        "label": "Exit Passes",
+        "icon": "clip",
+        "module": "exit_pass",
+        "route": "/m/exit_pass",
+        "badge": null
+      },
+      {
+        "id": "pending_approval",
+        "label": "Pending Approval",
+        "icon": "clock",
+        "module": "exit_pass",
+        "route": "/m/exit_pass/pending",
+        "badge": {
+          "kind": "count",
+          "display": "14"
+        }
+      },
+      {
+        "id": "buggy",
+        "label": "Buggy",
+        "icon": "buggy",
+        "module": "buggy",
+        "route": "/m/buggy",
+        "badge": null
+      }
+    ]
+  },
+  "room_captain": null,
+  "highlights": {
+    "post": {
+      "key": "post_7",
+      "post_id": 7,
+      "author": {
+        "id": 9101,
+        "staff_id": "TEST0101",
+        "name": "Test Author",
+        "avatar_url": null,
+        "department": "Test Spa"
+      },
+      "text": "Sunrise yoga on the jetty is back. Mats provided.",
+      "image_url": null,
+      "published_at": "2026-11-22T07:40:00+05:00",
+      "route": "/m/feed/post/7"
+    },
+    "review": {
+      "key": "ta_55",
+      "source": "tripadvisor",
+      "rating": 5,
+      "author": "A Test Traveler",
+      "text": "Lovely staff and a calm lagoon.",
+      "published_at": "2026-11-20T10:00:00+05:00"
+    }
+  }
+}

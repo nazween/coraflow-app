@@ -1,0 +1,96 @@
+{
+  "source": "Parsed from the nine Wave C push route classes in portal app/Services/V1/Push/Routes. deepLinks.test.ts checks this copy against those files when the portal clone is next to this repo.",
+  "classes": {
+    "hk": {
+      "file": "HkRoutes.php",
+      "types": ["housekeeping_log_notice","housekeeping_log_reminder","housekeeping_log_summary"],
+      "byUrl": [
+        ["/housekeeping","/m/hk"],
+        ["/housekeeping/minibar","/m/hk/minibar"],
+        ["/housekeeping/admin","/m/hk/admin"],
+        ["/housekeeping/admin/log-status","/m/hk/admin/log-status"]
+      ]
+    },
+    "audit": {
+      "file": "AuditRoutes.php",
+      "types": [],
+      "byUrl": [
+        ["/audit/run/:id","/m/audit/run/:id"],
+        ["/audit/report/:id","/m/audit/report/:id"],
+        ["/audit/template_builder","/m/audit/templates"],
+        ["/audit/inspection_report","/m/audit/inspections"],
+        ["/audit/templates","/m/audit/templates"],
+        ["/audit/inspections","/m/audit/inspections"],
+        ["/audit/actions","/m/audit/actions"],
+        ["/audit/issues","/m/audit/issues"],
+        ["/audit/investigations","/m/audit/investigations"],
+        ["/audit/schedules","/m/audit/schedules"],
+        ["/audit/analytics","/m/audit/analytics"],
+        ["/audit/assets","/m/audit/assets"],
+        ["/audit/training","/m/audit/training"],
+        ["/audit/activity_log","/m/audit/activity_log"],
+        ["/audit/settings","/m/audit/settings"],
+        ["/audit","/m/audit"]
+      ]
+    },
+    "fsms": {
+      "file": "FsmsRoutes.php",
+      "types": [],
+      "byUrl": [
+        ["/fsms","/m/fsms"],
+        ["/fsms/reports","/m/fsms/reports"],
+        ["/fsms/settings","/m/fsms/settings"]
+      ]
+    },
+    "attendance": {
+      "file": "AttendanceRoutes.php",
+      "types": ["attendance_sheet_returned","attendance_sheet_sent_back","attendance_sheet_signed","attendance_sheet_submitted"],
+      "byUrl": [
+        ["/attendance-sheets","/m/attendance"],
+        ["/attendance-sheets/new","/m/attendance/new"],
+        ["/attendance-sheets/hr","/m/attendance/hr"],
+        ["/attendance-sheets/:id","/m/attendance/:id"]
+      ]
+    },
+    "transport": {
+      "file": "TransportRoutes.php",
+      "types": [],
+      "byUrl": [
+        ["/transport","/m/transport"]
+      ]
+    },
+    "accommodation": {
+      "file": "AccommodationRoutes.php",
+      "types": ["accommodation_assigned","accommodation_leader","accommodation_removed"],
+      "byUrl": [
+        ["/my-room","/m/my_room"],
+        ["/accommodation","/m/accommodation"]
+      ]
+    },
+    "city_ledger": {
+      "file": "CityLedgerRoutes.php",
+      "types": ["city_ledger_limit_exceeded","city_ledger_new_purchase_over_limit","city_ledger_purchase"],
+      "byUrl": [
+        ["/city-ledger","/m/city_ledger"],
+        ["/admin/city-ledger","/m/city_ledger/admin"]
+      ]
+    },
+    "service_charge": {
+      "file": "ServiceChargeRoutes.php",
+      "types": ["service_charge_updated"],
+      "byUrl": [
+        ["/service-charge","/m/service_charge"],
+        ["/admin/service-charge","/m/service_charge/manage"]
+      ]
+    },
+    "ta_mentions": {
+      "file": "TaMentionsRoutes.php",
+      "types": [],
+      "byUrl": [
+        ["/tripadvisor-mentions","/m/ta_mentions"],
+        ["/tripadvisor-mentions/my-history","/m/ta_mentions/mine"],
+        ["/tripadvisor-mentions/batches","/m/ta_mentions/batches"]
+      ]
+    }
+  }
+}

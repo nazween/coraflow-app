@@ -1,0 +1,44 @@
+# Checks that every push and pull request must pass. No secrets are used or needed: the Expo config leaves the
+# Firebase plugins out when no Firebase file is present, and every native module is mocked in jest.setup.ts.
+# The iOS build and TestFlight upload live in ios-testflight.yml (task F-CI-01).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Worklet check
+        run: npm run check:worklets

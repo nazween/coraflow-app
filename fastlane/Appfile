@@ -1,0 +1,8 @@
+# Public identifiers only. No Apple ID, password or key is kept here: the App Store Connect API key comes from the
+# environment (see Fastfile and docs/runbooks/ios-release.md).
+app_identifier("com.coracoraportal.staff")
+team_id("AF3NXJY5P3")
+
+for_platform :android do
+  package_name("com.coracoramaldives.coraflow")
+end
